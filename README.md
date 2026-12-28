@@ -8,7 +8,7 @@ PyTorch implementation of the RETAIN architecture (Choi et al., 2016) for sequen
 
 ## What this demonstrates
 
-RETAIN predicts clinical outcomes (here: heart failure) from sequences of ICD diagnosis codes across multiple patient visits. The architecture is built for **interpretability** — a critical requirement for production healthcare ML — because it produces visit-level and code-level attention weights that explain which visits and diagnoses drove each prediction.
+RETAIN predicts clinical outcomes (here: heart failure) from sequences of ICD diagnosis codes across multiple patient visits. The architecture is built for **interpretability** — a critical requirement for production healthcare ML — because it calculates attention weights for each visit and for the features within each visit. These weights make it possible to trace what a prediction relied on. This notebook uses them inside the model and does not extract or plot them.
 
 ### Architecture
 
@@ -17,21 +17,23 @@ RETAIN predicts clinical outcomes (here: heart failure) from sequences of ICD di
 **Five-step forward pass:**
 1. **Embedding** — map diagnosis codes to dense vectors; sum embeddings within each visit
 2. **RNN-α (GRU)** — run in reverse time over visit sequence; output drives visit-level attention
-3. **RNN-β (GRU)** — run in reverse time over visit sequence; output drives code-level attention
+3. **RNN-β (GRU)** — run in reverse time over visit sequence; output drives attention on the features within each visit
 4. **Dual attention sum** — α (scalar per visit) weights visit importance; β (vector per visit) weights feature importance within visits; context vector = Σ αᵢ · βᵢ · embeddingᵢ
 5. **Linear + Sigmoid** — binary prediction (heart failure: yes/no)
 
 ### Key implementation details
 - Reverse-time processing: both GRUs process visits in reverse chronological order, capturing recency effects
 - Sequence masking: variable-length visit histories handled via padding masks applied at both the code level (within visits) and visit level (across the timeline)
-- Dual attention gives RETAIN two levels of interpretability: which visits mattered, and which diagnoses within those visits drove the prediction
+- Two levels of attention: one weight per visit, and one weight per embedding dimension within each visit
 - Evaluation: precision, recall, F1, and ROC-AUC reported per epoch; hyperparameter sensitivity analysis across learning rate × embedding dimension grid
 
 ---
 
 ## Relevance to healthcare payer ML
 
-| Payer use case | How RETAIN applies |
+These are possible uses, not something tested in this notebook.
+
+| Payer use case | How RETAIN could apply |
 |---|---|
 | **Member risk scoring** | Predict high-cost members from longitudinal claims/encounter sequences |
 | **Readmission prediction** | Predict 30/90-day readmission from visit sequence of ICD codes |
@@ -39,12 +41,12 @@ RETAIN predicts clinical outcomes (here: heart failure) from sequences of ICD di
 | **HEDIS/STARS measure prediction** | Predict which members will miss quality measures based on care gap history |
 | **Claims-based predictive modeling** | General framework for any binary outcome predicted from sequential ICD/CPT codes |
 
-RETAIN's interpretability (attention weights → explainable predictions) makes it compatible with payer regulatory requirements for model explainability in coverage decisions.
+Because its attention weights can be inspected, RETAIN is a useful starting point where a prediction has to be explained.
 
 ---
 
 ## Skills demonstrated
-`PyTorch` · `GRU` · `Attention Mechanisms` · `EHR Sequence Modeling` · `ICD Coding` · `Sequence Masking` · `Binary Classification` · `BCELoss` · `Model Validation` · `Cross-Validation` · `Precision / Recall / F1 / ROC-AUC` · `Hyperparameter Tuning` · `MIMIC-III`
+`PyTorch` · `GRU` · `Attention Mechanisms` · `EHR Sequence Modeling` · `ICD Coding` · `Sequence Masking` · `Binary Classification` · `BCELoss` · `Model Validation` · `Precision / Recall / F1 / ROC-AUC` · `Hyperparameter Tuning` · `MIMIC-III`
 
 ## Dataset
 Synthesized from [MIMIC-III](https://mimic.physionet.org/) — 1,000 patients, 619 unique ICD-9 codes, binary heart failure label.
